@@ -1,11 +1,12 @@
+cat << 'EOF' > roblox-inject.sh
 #!/data/data/com.termux/files/usr/bin/bash
-# ROBLOX COOKIE INJECTOR — Root Required
+# ROBLOX COOKIE INJECTOR — Root Required (v2.0 Menu)
 
 RED='\033[0;31m'; GRN='\033[0;32m'; YLW='\033[1;33m'; CYN='\033[0;36m'; NC='\033[0m'
 
 echo -e "${CYN}"
 echo "╔════════════════════════════════════════╗"
-echo "║   ROBLOX COOKIE INJECTOR  v1.2         ║"
+echo "║   ROBLOX COOKIE INJECTOR - AUTO MENU   ║"
 echo "╚════════════════════════════════════════╝"
 echo -e "${NC}"
 
@@ -23,15 +24,24 @@ echo -e "\n${YLW}[2/5] Cài dependencies...${NC}"
 for p in curl jq sqlite; do pkg install -y "$p" >/dev/null 2>&1; done
 echo -e "${GRN}✅ OK${NC}"
 
-echo -e "\n${YLW}[3/5] Nhập cookie${NC}"
-echo -e "${CYN}Lấy: roblox.com → F12 → Application → Cookies → .ROBLOSECURITY${NC}"
+echo -e "\n${YLW}[3/5] Chọn tài khoản${NC}"
 
-# Nếu có sẵn file cookie.txt thì tự đọc, không thì mới bắt nhập
-if [ -f "cookie.txt" ]; then
-    echo -e "${GRN}Tìm thấy file cookie.txt, đang tự động đọc...${NC}"
-    COOKIE=$(cat cookie.txt)
-else
-    echo -e "${YLW}Không thấy file cookie.txt. Hãy dán trực tiếp vào bên dưới:${NC}"
+COOKIE=""
+if [ -f "cookies.txt" ]; then
+    echo -e "${CYN}Danh sách tài khoản có sẵn:${NC}"
+    awk -F'|' '{print "  " NR". " $1}' cookies.txt
+    
+    echo -n "Nhập số thứ tự để chọn (hoặc nhấn Enter để nhập tay): "
+    read -r CHOICE < /dev/tty
+    
+    if [[ "$CHOICE" =~ ^[0-9]+$ ]]; then
+        COOKIE=$(sed -n "${CHOICE}p" cookies.txt | cut -d'|' -f2-)
+        echo -e "${GRN}Đã chọn cookie số $CHOICE.${NC}"
+    fi
+fi
+
+if [ -z "$COOKIE" ]; then
+    echo -e "${YLW}Không chọn từ danh sách. Hãy dán cookie vào đây:${NC}"
     read -e -p "Dán cookie: " COOKIE < /dev/tty
 fi
 
@@ -46,7 +56,7 @@ RESP=$(curl -s -m 20 -w "\n%{http_code}" \
 CODE=$(echo "$RESP" | tail -n1)
 BODY=$(echo "$RESP" | sed '$d')
 
-[ "$CODE" != "200" ] && { echo -e "${RED}❌ Cookie sai (HTTP $CODE)${NC}"; exit 1; }
+[ "$CODE" != "200" ] && { echo -e "${RED}❌ Cookie sai hoặc đã chết (HTTP $CODE)${NC}"; exit 1; }
 UNAME=$(echo "$BODY" | jq -r '.name // "?"')
 UID_=$(echo "$BODY" | jq -r '.id   // "?"')
 echo -e "${GRN}✅ Hợp lệ: $UNAME (ID: $UID_)${NC}"
@@ -76,5 +86,6 @@ INSERT INTO cookies (creation_utc,host_key,name,value,path,expires_utc,is_secure
 VALUES ($NOW_US,'.roblox.com','.ROBLOSECURITY','$COOKIE','/',$EXP_US,1,1,$NOW_US,1,1,1,0);"
 
 ROOT_EXEC "sqlite3 '$DB' \"$SQL\"" 2>/dev/null \
-  && echo -e "${GRN}✅ Inject xong! Mở Roblox.${NC}" \
+  && echo -e "${GRN}✅ Inject xong! Mở Roblox để kiểm tra.${NC}" \
   || { echo -e "${RED}❌ Ghi DB lỗi. Backup: $BAK${NC}"; exit 3; }
+EOF
