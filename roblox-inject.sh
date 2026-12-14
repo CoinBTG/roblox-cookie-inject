@@ -5,7 +5,7 @@ RED='\033[0;31m'; GRN='\033[0;32m'; YLW='\033[1;33m'; CYN='\033[0;36m'; NC='\033
 
 echo -e "${CYN}"
 echo "╔════════════════════════════════════════╗"
-echo "║   ROBLOX COOKIE INJECTOR  v1.0         ║"
+echo "║   ROBLOX COOKIE INJECTOR  v1.2         ║"
 echo "╚════════════════════════════════════════╝"
 echo -e "${NC}"
 
@@ -25,10 +25,18 @@ echo -e "${GRN}✅ OK${NC}"
 
 echo -e "\n${YLW}[3/5] Nhập cookie${NC}"
 echo -e "${CYN}Lấy: roblox.com → F12 → Application → Cookies → .ROBLOSECURITY${NC}"
-echo -n "Dán cookie: "
-read -r COOKIE
+
+# Nếu có sẵn file cookie.txt thì tự đọc, không thì mới bắt nhập
+if [ -f "cookie.txt" ]; then
+    echo -e "${GRN}Tìm thấy file cookie.txt, đang tự động đọc...${NC}"
+    COOKIE=$(cat cookie.txt)
+else
+    echo -e "${YLW}Không thấy file cookie.txt. Hãy dán trực tiếp vào bên dưới:${NC}"
+    read -e -p "Dán cookie: " COOKIE < /dev/tty
+fi
+
 COOKIE=$(printf '%s' "$COOKIE" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-[ -z "$COOKIE" ] && { echo -e "${RED}❌ Trống.${NC}"; exit 1; }
+[ -z "$COOKIE" ] && { echo -e "${RED}❌ Cookie trống.${NC}"; exit 1; }
 
 echo -e "\n${YLW}[4/5] Xác thực...${NC}"
 RESP=$(curl -s -m 20 -w "\n%{http_code}" \
